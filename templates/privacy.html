@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy - Email-Cleaner</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+  <div class="max-w-3xl mx-auto px-4 py-10">
+    <!-- Header -->
+    <div class="flex items-center justify-between border-b border-slate-800 pb-6 mb-8">
+      <div>
+        <a href="/" class="text-xl font-bold tracking-tight text-white hover:text-indigo-400 transition">Email-Cleaner</a>
+        <p class="text-slate-400 text-xs mt-1">Privacy Policy</p>
+      </div>
+      <a href="/" class="px-4 py-2 text-sm bg-slate-800 hover:bg-slate-700 rounded-lg transition">Back to App</a>
+    </div>
+
+    <!-- Content -->
+    <div class="bg-slate-900 border border-slate-800 rounded-xl p-8 space-y-6 text-sm text-slate-300 leading-relaxed">
+      <div>
+        <h1 class="text-2xl font-bold text-white mb-2">Privacy Policy for Email-Cleaner</h1>
+        <p class="text-xs text-slate-400">Effective Date: December 8, 2026</p>
+      </div>
+
+      <p>
+        <strong>Email-Cleaner</strong> ("we," "our," or "us") provides a web-based utility that helps users identify, unsubscribe from, and organize unwanted emails in their Gmail inbox. This Privacy Policy explains how we access, use, and protect your information when you use our service.
+      </p>
+
+      <section class="space-y-2">
+        <h2 class="text-lg font-semibold text-white">1. Information We Access</h2>
+        <p>
+          When you connect your Google account using Google OAuth 2.0, we request the
+          <code class="text-xs bg-slate-950 px-1.5 py-0.5 rounded text-indigo-300">https://www.googleapis.com/auth/gmail.modify</code>
+          permission scope. Through this authorization, our application temporarily accesses:
+        </p>
+        <ul class="list-disc pl-5 space-y-1 text-slate-300">
+          <li><strong>Email Metadata:</strong> Sender display names, sender email addresses (<code class="text-xs bg-slate-950 px-1 py-0.5 rounded">From</code> headers), unsubscribe links (<code class="text-xs bg-slate-950 px-1 py-0.5 rounded">List-Unsubscribe</code> headers), message subjects, dates, and brief message snippets for previewing purposes.</li>
+          <li><strong>Authentication Tokens:</strong> Temporary OAuth 2.0 access tokens required to communicate with the Gmail API on your behalf during your active session.</li>
+        </ul>
+        <p class="text-slate-400">We <strong>never</strong> ask for, collect, or view your Google account password.</p>
+      </section>
+
+      <section class="space-y-2">
+        <h2 class="text-lg font-semibold text-white">2. How We Use Your Information</h2>
+        <p>We use the accessed Gmail data strictly to provide the core functionality requested by you during your active session:</p>
+        <ul class="list-disc pl-5 space-y-1 text-slate-300">
+          <li>Grouping recent emails by sender so you can review high-volume senders.</li>
+          <li>Displaying a single sample email subject and snippet so you can verify a sender before taking action.</li>
+          <li>Providing direct unsubscribe links extracted from email headers.</li>
+          <li>Moving messages from user-selected senders to your Gmail <strong>Trash</strong> folder upon your explicit confirmation.</li>
+        </ul>
+      </section>
+
+      <section class="space-y-2">
+        <h2 class="text-lg font-semibold text-white">3. Data Storage and Retention (Zero Persistent Storage)</h2>
+        <ul class="list-disc pl-5 space-y-1 text-slate-300">
+          <li><strong>In-Memory Processing Only:</strong> All email metadata and OAuth session tokens are processed exclusively in temporary server memory (RAM) while your browser session is active.</li>
+          <li><strong>No Database Storage:</strong> We do not store your emails, sender lists, message snippets, or personal data in any persistent database or file storage.</li>
+          <li><strong>Immediate Deletion:</strong> When you click "Disconnect," close your session, or when your session expires, all temporary session data and OAuth tokens are purged from server memory.</li>
+        </ul>
+      </section>
+
+      <section class="space-y-2">
+        <h2 class="text-lg font-semibold text-white">4. Google API Services User Data Policy Compliance</h2>
+        <p>
+          <strong>Email-Cleaner</strong>'s use and transfer to any other app of information received from Google APIs will adhere to the
+          <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer" class="text-indigo-400 hover:underline">Google API Services User Data Policy</a>,
+          including the <strong>Limited Use</strong> requirements:
+        </p>
+        <ul class="list-disc pl-5 space-y-1 text-slate-300">
+          <li>We do not use your Gmail data for serving advertisements, profiling, or marketing.</li>
+          <li>We do not sell, rent, or transfer your Google user data to third parties.</li>
+          <li>Humans do not read your email data unless you explicitly grant permission for troubleshooting or as required by applicable law.</li>
+        </ul>
+      </section>
+
+      <section class="space-y-2">
+        <h2 class="text-lg font-semibold text-white">5. Security and Revoking Access</h2>
+        <p>
+          All communication between your browser, our servers, and Google APIs is encrypted using HTTPS/TLS. You can revoke <strong>Email-Cleaner</strong>'s access to your Google account at any time by visiting your
+          <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer" class="text-indigo-400 hover:underline">Google Account Permissions page</a>.
+        </p>
+      </section>
+
+      <section class="space-y-2">
+        <h2 class="text-lg font-semibold text-white">6. Contact Us</h2>
+        <p>
+          If you have questions about this Privacy Policy or how your data is handled, contact us at:
+          <span class="text-indigo-400">support@yourdomain.com</span>.
+        </p>
+      </section>
+    </div>
+
+    <!-- Footer -->
+    <footer class="mt-8 pt-6 border-t border-slate-800 flex items-center justify-between text-xs text-slate-500">
+      <span>&copy; 2026 Email-Cleaner</span>
+      <div class="flex gap-4">
+        <a href="/privacy" class="text-slate-300 hover:text-white transition">Privacy Policy</a>
+        <a href="/terms" class="hover:text-white transition">Terms of Service</a>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Email-Cleaner</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans flex flex-col">
+  <div class="max-w-4xl w-full mx-auto px-4 py-10 flex-1">
+    <!-- Header -->
+    <div class="flex items-center justify-between border-b border-slate-800 pb-6 mb-8">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight">Email-Cleaner</h1>
+        <p class="text-slate-400 text-sm mt-1">Inspect sample emails, unsubscribe, and wipe unwanted senders safely to Trash.</p>
+      </div>
+      {% if is_logged_in %}
+      <a href="/logout" class="px-4 py-2 text-sm bg-slate-800 hover:bg-slate-700 rounded-lg transition">Disconnect</a>
+      {% endif %}
+    </div>
+
+    {% if not is_logged_in %}
+    <!-- Login Screen -->
+    <div class="bg-slate-900 border border-slate-800 rounded-xl p-10 text-center max-w-lg mx-auto mt-16">
+      <h2 class="text-xl font-semibold mb-3">Connect your Gmail account</h2>
+      <p class="text-slate-400 text-sm mb-6">
+        Uses official Google OAuth 2.0. We never see your password, and deleted messages stay recoverable in Trash for 30 days.
+      </p>
+      <a href="/login" class="inline-block bg-indigo-600 hover:bg-indigo-500 text-white font-medium px-6 py-3 rounded-lg transition">
+        Sign in with Google
+      </a>
+      <p class="text-xs text-slate-500 mt-6">
+        By signing in, you agree to our
+        <a href="/terms" class="text-slate-400 hover:text-white underline">Terms of Service</a>
+        and
+        <a href="/privacy" class="text-slate-400 hover:text-white underline">Privacy Policy</a>.
+      </p>
+    </div>
+
+    {% else %}
+    <!-- Manual Smart Search Box -->
+    <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 mb-8">
+      <label for="senderInput" class="block text-sm font-medium text-slate-300 mb-2">
+        Target a specific sender or brand (typo-tolerant)
+      </label>
+      <div class="flex gap-3">
+        <input
+          id="senderInput"
+          type="text"
+          placeholder="e.g. canva, newsletter@medium.com, or product@engge.canva.com"
+          class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-indigo-500"
+          onkeydown="if(event.key==='Enter') resolveSender()"
+        />
+        <button
+          type="button"
+          onclick="resolveSender()"
+          class="bg-indigo-600 hover:bg-indigo-500 px-5 py-2.5 rounded-lg text-sm font-medium transition"
+        >
+          Find &amp; Preview
+        </button>
+      </div>
+
+      <!-- Typo / Suggestion Bar -->
+      <div id="suggestionsBox" class="hidden mt-4 p-3 bg-slate-950 border border-amber-500/40 rounded-lg">
+        <p class="text-xs text-amber-300 mb-2">Did you mean one of these senders?</p>
+        <div id="suggestionButtons" class="flex flex-wrap gap-2"></div>
+      </div>
+    </div>
+
+    <!-- Sample Email Confirmation Card -->
+    <div id="previewCard" class="hidden bg-slate-900 border border-indigo-500/50 rounded-xl p-6 mb-8 shadow-lg">
+      <div class="flex items-start justify-between gap-4 mb-4">
+        <div>
+          <span class="text-xs uppercase tracking-wider text-indigo-400 font-semibold">Confirm Sender Before Deleting</span>
+          <h3 id="previewEmail" class="text-lg font-bold mt-0.5"></h3>
+          <p id="previewCount" class="text-sm text-slate-400"></p>
+        </div>
+        <button type="button" onclick="closePreview()" class="text-slate-400 hover:text-white text-sm">Close</button>
+      </div>
+
+      <!-- Sample Mail Box -->
+      <div class="bg-slate-950 border border-slate-800 rounded-lg p-4 mb-5">
+        <div class="text-xs text-slate-500 mb-1">Latest Sample Email from this Sender</div>
+        <div id="sampleSubject" class="font-semibold text-sm text-slate-200"></div>
+        <div id="sampleDate" class="text-xs text-slate-500 mb-2"></div>
+        <p id="sampleSnippet" class="text-sm text-slate-400 italic"></p>
+      </div>
+
+      <!-- Actions: Unsubscribe + Wipe All -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <a
+            id="unsubBtn"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="hidden inline-block bg-slate-800 hover:bg-slate-700 text-amber-300 text-sm font-medium px-4 py-2 rounded-lg transition"
+          >
+            1. Open Unsubscribe Link &#8599;
+          </a>
+          <span id="noUnsubText" class="hidden text-xs text-slate-500">No automatic unsubscribe link found in header.</span>
+        </div>
+
+        <button
+          type="button"
+          id="wipeBtn"
+          onclick="wipeConfirmedSender()"
+          class="bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white text-sm font-medium px-5 py-2.5 rounded-lg transition"
+        >
+          Move All to Trash
+        </button>
+      </div>
+    </div>
+
+    <!-- Progressive Scan Status + Discovered Senders Table -->
+    <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+        <h2 class="font-semibold text-base">Discovered Top Senders</h2>
+        <span id="scanStatus" class="text-xs text-indigo-400">Starting scan...</span>
+      </div>
+
+      <div class="divide-y divide-slate-800" id="senderList">
+        <div class="p-6 text-sm text-slate-500">Scanning inbox headers...</div>
+      </div>
+    </div>
+
+    <script>
+      let selectedEmail = null;
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      async function pollStatus() {
+        try {
+          const res = await fetch('/api/status');
+          if (!res.ok) return;
+          const data = await res.json();
+
+          document.getElementById('scanStatus').textContent = data.status_text;
+          const listEl = document.getElementById('senderList');
+
+          if (data.senders.length === 0) return;
+
+          listEl.innerHTML = data.senders.map(s => `
+            <div class="px-6 py-3.5 flex items-center justify-between hover:bg-slate-800/50 transition">
+              <div class="min-w-0 pr-4">
+                <div class="text-sm font-medium text-slate-200 truncate">${escapeHtml(s.email)}</div>
+                <div class="text-xs text-slate-500 truncate">${s.name !== s.email ? escapeHtml(s.name) : ''}</div>
+              </div>
+              <div class="flex items-center gap-3 shrink-0">
+                ${s.unsubscribe_url ? '<span class="text-[11px] px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20">Newsletter</span>' : ''}
+                <span class="text-xs text-slate-400 font-mono">${s.count} scanned</span>
+                <button
+                  type="button"
+                  data-email="${escapeHtml(s.email)}"
+                  onclick="openPreview(this.dataset.email)"
+                  class="text-xs bg-slate-800 hover:bg-indigo-600 px-3 py-1.5 rounded-md transition"
+                >
+                  Inspect &amp; Wipe
+                </button>
+              </div>
+            </div>
+          `).join('');
+        } catch (err) {
+          console.error(err);
+        }
+      }
+
+      async function resolveSender() {
+        const query = document.getElementById('senderInput').value.trim();
+        if (!query) return;
+
+        const suggestionsBox = document.getElementById('suggestionsBox');
+        const suggestionButtons = document.getElementById('suggestionButtons');
+        suggestionsBox.classList.add('hidden');
+
+        const res = await fetch('/api/resolve-sender', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query })
+        });
+        const data = await res.json();
+
+        if (!data.matches || data.matches.length === 0) {
+          alert('No matching sender found in your inbox.');
+          return;
+        }
+
+        if (data.exact && data.matches.length === 1) {
+          openPreview(data.matches[0]);
+        } else {
+          suggestionButtons.innerHTML = data.matches.map(email => `
+            <button
+              type="button"
+              data-email="${escapeHtml(email)}"
+              onclick="openPreview(this.dataset.email)"
+              class="text-xs bg-slate-800 hover:bg-indigo-600 text-slate-200 px-3 py-1.5 rounded-md border border-slate-700 transition"
+            >
+              ${escapeHtml(email)}
+            </button>
+          `).join('');
+          suggestionsBox.classList.remove('hidden');
+        }
+      }
+
+      async function openPreview(email) {
+        selectedEmail = email;
+        document.getElementById('suggestionsBox').classList.add('hidden');
+        const card = document.getElementById('previewCard');
+        card.classList.remove('hidden');
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+        document.getElementById('previewEmail').textContent = email;
+        document.getElementById('previewCount').textContent = 'Searching entire mailbox for exact total...';
+        document.getElementById('sampleSubject').textContent = 'Loading sample email...';
+        document.getElementById('sampleDate').textContent = '';
+        document.getElementById('sampleSnippet').textContent = '';
+        document.getElementById('wipeBtn').disabled = true;
+
+        try {
+          const res = await fetch(`/api/preview?email=${encodeURIComponent(email)}`);
+          if (!res.ok) {
+            const errText = await res.text();
+            throw new Error(errText || `Server error (${res.status})`);
+          }
+          const data = await res.json();
+
+          if (data.total_count === 0 || !data.sample) {
+            document.getElementById('previewCount').textContent = '0 active messages found (already in Trash or deleted).';
+            document.getElementById('sampleSubject').textContent = 'No messages to preview.';
+            return;
+          }
+
+          document.getElementById('wipeBtn').disabled = false;
+          document.getElementById('previewCount').textContent = `Found ${data.total_count} total emails from this sender across your entire mailbox.`;
+          document.getElementById('sampleSubject').textContent = data.sample.subject;
+          document.getElementById('sampleDate').textContent = data.sample.date;
+          document.getElementById('sampleSnippet').textContent = `"${data.sample.snippet}..."`;
+
+          const unsubBtn = document.getElementById('unsubBtn');
+          const noUnsubText = document.getElementById('noUnsubText');
+          if (data.unsubscribe_url) {
+            unsubBtn.href = data.unsubscribe_url;
+            unsubBtn.classList.remove('hidden');
+            noUnsubText.classList.add('hidden');
+          } else {
+            unsubBtn.classList.add('hidden');
+            noUnsubText.classList.remove('hidden');
+          }
+        } catch (err) {
+          document.getElementById('previewCount').textContent = 'Failed to load sample preview (likely hit temporary Gmail rate limit). Wait 10 seconds and try again.';
+          document.getElementById('sampleSubject').textContent = err.message;
+        }
+      }
+
+      function closePreview() {
+        document.getElementById('previewCard').classList.add('hidden');
+        selectedEmail = null;
+      }
+
+      async function wipeConfirmedSender() {
+        if (!selectedEmail) return;
+        const btn = document.getElementById('wipeBtn');
+        btn.textContent = 'Moving to Trash...';
+        btn.disabled = true;
+
+        try {
+          const res = await fetch('/api/wipe', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: selectedEmail })
+          });
+          const data = await res.json();
+
+          alert(`Moved ${data.trashed_count} emails from ${data.email} to Trash.`);
+          closePreview();
+          pollStatus();
+        } finally {
+          btn.textContent = 'Move All to Trash';
+          btn.disabled = false;
+        }
+      }
+
+      pollStatus();
+      setInterval(pollStatus, 3000);
+    </script>
+    {% endif %}
+  </div>
+
+  <!-- Footer -->
+  <footer class="max-w-4xl w-full mx-auto px-4 py-6 border-t border-slate-800 flex items-center justify-between text-xs text-slate-500">
+    <span>&copy; 2026 Email-Cleaner</span>
+    <div class="flex gap-4">
+      <a href="/privacy" class="hover:text-white transition">Privacy Policy</a>
+      <a href="/terms" class="hover:text-white transition">Terms of Service</a>
+    </div>
+  </footer>
+</body>
+</html>

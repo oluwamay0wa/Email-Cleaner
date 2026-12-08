@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+jinja2
+itsdangerous
+pydantic
+starlette
+google-api-python-client
+google-auth
+google-auth-httplib2
+google-auth-oauthlib

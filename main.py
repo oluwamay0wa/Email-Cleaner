@@ -35,6 +35,23 @@ app = FastAPI(title="Email-Cleaner")
 app.add_middleware(SessionMiddleware, secret_key=SESSION_SECRET)  # type: ignore
 templates = Jinja2Templates(directory="templates")
 
+CATEGORY_LABELS = {
+    "CATEGORY_PERSONAL": "Primary",
+    "CATEGORY_PROMOTIONS": "Promotions",
+    "CATEGORY_SOCIAL": "Social",
+    "CATEGORY_UPDATES": "Updates",
+    "CATEGORY_FORUMS": "Forums",
+}
+
+CATEGORY_QUERIES = {
+    "ALL": "-in:trash -in:spam",
+    "CATEGORY_PERSONAL": "category:primary -in:trash -in:spam",
+    "CATEGORY_PROMOTIONS": "category:promotions -in:trash -in:spam",
+    "CATEGORY_SOCIAL": "category:social -in:trash -in:spam",
+    "CATEGORY_UPDATES": "category:updates -in:trash -in:spam",
+    "CATEGORY_FORUMS": "category:forums -in:trash -in:spam",
+}
+
 
 @dataclass
 class SenderInfo:
@@ -49,8 +66,12 @@ class ScanSession:
     creds_json: str
     senders: dict[str, SenderInfo] = field(default_factory=dict)
     scanned_count: int = 0
+    target_count: int = 0
     is_scanning: bool = False
     status_text: str = "Idle"
+    active_category: str = "ALL"
+    next_page_token: Optional[str] = None
+    scan_generation: int = 0
 
 
 class LookupRequest(BaseModel):
@@ -61,7 +82,15 @@ class WipeRequest(BaseModel):
     email: str
 
 
-# In-memory store keyed by session_id (no database needed for a one-off cleanup)
+class BulkWipeRequest(BaseModel):
+    emails: list[str]
+
+
+class ScanControlRequest(BaseModel):
+    category: str = "ALL"
+    append: bool = False
+
+
 SESSIONS: dict[str, ScanSession] = {}
 
 
@@ -105,6 +134,28 @@ def fetch_all_sender_ids(service, clean_email: str) -> list[str]:
         if not page_token:
             break
     return all_ids
+
+
+def trash_ids_sync(service, all_ids: list[str]):
+    """Moves up to thousands of message IDs to Trash in 1,000-item API batches."""
+    for i in range(0, len(all_ids), 1000):
+        chunk = all_ids[i : i + 1000]
+        for attempt in range(5):
+            try:
+                service.users().messages().batchModify(
+                    userId="me",
+                    body={
+                        "ids": chunk,
+                        "addLabelIds": ["TRASH"],
+                        "removeLabelIds": ["INBOX"],
+                    },
+                ).execute()
+                break
+            except HttpError as e:
+                if e.resp.status in (403, 429) and "rateLimitExceeded" in str(e):
+                    time.sleep(15 * (attempt + 1))
+                else:
+                    raise
 
 
 def scan_chunk_sync(service, message_ids: list[str], session: ScanSession):
@@ -158,24 +209,32 @@ def scan_chunk_sync(service, message_ids: list[str], session: ScanSession):
     session.scanned_count += len(message_ids)
 
 
-async def progressive_background_scan(session_id: str, max_messages: int = 1200):
+async def progressive_background_scan(
+    session_id: str,
+    generation: int,
+    max_messages: int = 1200,
+    start_page_token: Optional[str] = None,
+):
     """Scans recent emails quickly first, then throttles older emails to stay under quota."""
     session = SESSIONS.get(session_id)
-    if not session:
+    if not session or session.scan_generation != generation:
         return
 
     session.is_scanning = True
-    session.status_text = "Listing recent messages..."
+    session.status_text = "Listing messages."
     service = build_gmail_service(session.creds_json)
+    gmail_query = CATEGORY_QUERIES.get(session.active_category, CATEGORY_QUERIES["ALL"])
 
     message_ids: list[str] = []
-    page_token = None
+    page_token = start_page_token
 
     while len(message_ids) < max_messages:
+        if session_id not in SESSIONS or session.scan_generation != generation:
+            return
         res = await asyncio.to_thread(
             lambda pt=page_token: service.users()
             .messages()
-            .list(userId="me", maxResults=500, pageToken=pt, q="-in:trash -in:spam")
+            .list(userId="me", maxResults=500, pageToken=pt, q=gmail_query)
             .execute()
         )
         msgs = res.get("messages", [])
@@ -184,26 +243,31 @@ async def progressive_background_scan(session_id: str, max_messages: int = 1200)
         if not page_token:
             break
 
+    session.next_page_token = page_token
+    base_scanned = session.scanned_count
+    session.target_count = base_scanned + len(message_ids)
+
     # Phase 1: Scan the first 150 emails immediately for fast UI results
     fast_batch = message_ids[:150]
     for i in range(0, len(fast_batch), 50):
-        if session_id not in SESSIONS:
+        if session_id not in SESSIONS or session.scan_generation != generation:
             return
-        session.status_text = f"Fast scan: {session.scanned_count}/{len(message_ids)}..."
+        session.status_text = f"Fast scan: {session.scanned_count}/{session.target_count}"
         await asyncio.to_thread(scan_chunk_sync, service, fast_batch[i : i + 50], session)
         await asyncio.sleep(0.5)
 
     # Phase 2: Throttle remaining messages (~250/min) to avoid 403 rateLimitExceeded
     remaining = message_ids[150:]
     for i in range(0, len(remaining), 25):
-        if session_id not in SESSIONS:
+        if session_id not in SESSIONS or session.scan_generation != generation:
             return
-        session.status_text = f"Background scan: {session.scanned_count}/{len(message_ids)}..."
+        session.status_text = f"Background scan: {session.scanned_count}/{session.target_count}"
         await asyncio.to_thread(scan_chunk_sync, service, remaining[i : i + 25], session)
         await asyncio.sleep(6.0)
 
-    session.is_scanning = False
-    session.status_text = f"Completed ({session.scanned_count} recent messages scanned)"
+    if session_id in SESSIONS and session.scan_generation == generation:
+        session.is_scanning = False
+        session.status_text = f"Completed ({session.scanned_count} messages scanned)"
 
 
 # --- Routes ---
@@ -218,6 +282,16 @@ async def home(request: Request):
         name="index.html",
         context={"is_logged_in": is_logged_in},
     )
+
+
+@app.get("/privacy", response_class=HTMLResponse)
+async def privacy_policy(request: Request):
+    return templates.TemplateResponse(request=request, name="privacy.html")
+
+
+@app.get("/terms", response_class=HTMLResponse)
+async def terms_of_service(request: Request):
+    return templates.TemplateResponse(request=request, name="terms.html")
 
 
 @app.get("/login")
@@ -247,45 +321,16 @@ async def auth_callback(request: Request):
 
     sid = secrets.token_urlsafe(16)
     request.session["sid"] = sid
-    SESSIONS[sid] = ScanSession(creds_json=creds.to_json())
+    session = ScanSession(creds_json=creds.to_json(), scan_generation=1)
+    SESSIONS[sid] = session
 
-    # Start progressive scanning in the background
-    asyncio.create_task(progressive_background_scan(sid, max_messages=2500))
+    asyncio.create_task(progressive_background_scan(sid, generation=1, max_messages=1200))
     return RedirectResponse("/")
-
-
-@app.get("/api/status")
-async def get_status(request: Request):
-    session = get_active_session(request)
-    ranked = sorted(session.senders.values(), key=lambda s: s.count, reverse=True)
-    return {
-        "is_scanning": session.is_scanning,
-        "status_text": session.status_text,
-        "scanned_count": session.scanned_count,
-        "senders": [
-            {
-                "email": s.email,
-                "name": s.name,
-                "count": s.count,
-                "unsubscribe_url": s.unsubscribe_url,
-            }
-            for s in ranked[:50]
-        ],
-    }
-
-
-CATEGORY_LABELS = {
-    "CATEGORY_PERSONAL": "Primary",
-    "CATEGORY_PROMOTIONS": "Promotions",
-    "CATEGORY_SOCIAL": "Social",
-    "CATEGORY_UPDATES": "Updates",
-    "CATEGORY_FORUMS": "Forums",
-}
 
 
 @app.get("/api/inbox-breakdown")
 async def get_inbox_breakdown(request: Request):
-    """Fetches exact message counts and percentages across Gmail inbox categories (5 quota units total)."""
+    """Fetches exact message counts and percentages across Gmail inbox categories."""
     session = get_active_session(request)
     service = build_gmail_service(session.creds_json)
 
@@ -315,18 +360,72 @@ async def get_inbox_breakdown(request: Request):
         return results
 
     categories = await asyncio.to_thread(fetch_categories)
-
-    # Sort consistently in standard Gmail tab order
     order = list(CATEGORY_LABELS.keys())
     categories.sort(key=lambda c: order.index(c["id"]) if c["id"] in order else 99)
 
-    grand_total = sum(c["total"] for c in categories) or 1
+    raw_sum = sum(c["total"] for c in categories)
+    divisor = raw_sum or 1
     for c in categories:
-        c["percentage"] = round((c["total"] / grand_total) * 100, 1)
+        c["percentage"] = round((c["total"] / divisor) * 100, 1)
 
     return {
-        "grand_total": sum(c["total"] for c in categories),
+        "grand_total": raw_sum,
         "categories": categories,
+    }
+
+
+@app.post("/api/scan-control")
+async def control_scan(payload: ScanControlRequest, request: Request):
+    """Switches the active category filter or continues scanning deeper into older emails."""
+    session = get_active_session(request)
+    sid = str(request.session.get("sid"))
+
+    session.scan_generation += 1
+    gen = session.scan_generation
+
+    if payload.append and session.next_page_token:
+        start_token = session.next_page_token
+    else:
+        session.active_category = (
+            payload.category if payload.category in CATEGORY_QUERIES else "ALL"
+        )
+        session.senders.clear()
+        session.scanned_count = 0
+        session.target_count = 0
+        session.next_page_token = None
+        start_token = None
+
+    asyncio.create_task(
+        progressive_background_scan(
+            sid,
+            generation=gen,
+            max_messages=1200,
+            start_page_token=start_token,
+        )
+    )
+    return {"ok": True, "category": session.active_category}
+
+
+@app.get("/api/status")
+async def get_status(request: Request):
+    session = get_active_session(request)
+    ranked = sorted(session.senders.values(), key=lambda s: s.count, reverse=True)
+    return {
+        "is_scanning": session.is_scanning,
+        "status_text": session.status_text,
+        "scanned_count": session.scanned_count,
+        "target_count": session.target_count,
+        "active_category": session.active_category,
+        "has_more": bool(session.next_page_token),
+        "senders": [
+            {
+                "email": s.email,
+                "name": s.name,
+                "count": s.count,
+                "unsubscribe_url": s.unsubscribe_url,
+            }
+            for s in ranked[:60]
+        ],
     }
 
 
@@ -341,23 +440,19 @@ async def resolve_sender(payload: LookupRequest, request: Request):
 
     known_emails = list(session.senders.keys())
 
-    # 1. Exact match in scanned senders
     if raw_query in session.senders:
         matches = [raw_query]
         exact = True
     else:
         exact = False
-        # 2. Substring match on email or display name
         substring_matches = [
             e
             for e, info in session.senders.items()
             if raw_query in e or raw_query in info.name.lower()
         ]
-        # 3. Fuzzy typo match
         fuzzy_matches = difflib.get_close_matches(raw_query, known_emails, n=4, cutoff=0.55)
         matches = list(dict.fromkeys(substring_matches + fuzzy_matches))[:4]
 
-    # 4. Fallback: search Gmail directly if nothing matched in the local scan
     if not matches:
         service = build_gmail_service(session.creds_json)
         res = await asyncio.to_thread(
@@ -446,42 +541,30 @@ async def wipe_sender(payload: WipeRequest, request: Request):
     service = build_gmail_service(session.creds_json)
 
     all_ids = await asyncio.to_thread(fetch_all_sender_ids, service, clean_email)
-
-    def trash_sync():
-        for i in range(0, len(all_ids), 1000):
-            chunk = all_ids[i : i + 1000]
-            for attempt in range(5):
-                try:
-                    service.users().messages().batchModify(
-                        userId="me",
-                        body={
-                            "ids": chunk,
-                            "addLabelIds": ["TRASH"],
-                            "removeLabelIds": ["INBOX"],
-                        },
-                    ).execute()
-                    break
-                except HttpError as e:
-                    if e.resp.status in (403, 429) and "rateLimitExceeded" in str(e):
-                        time.sleep(15 * (attempt + 1))
-                    else:
-                        raise
-
     if all_ids:
-        await asyncio.to_thread(trash_sync)
+        await asyncio.to_thread(trash_ids_sync, service, all_ids)
 
     session.senders.pop(clean_email, None)
     return {"trashed_count": len(all_ids), "email": clean_email}
 
 
-@app.get("/privacy", response_class=HTMLResponse)
-async def privacy_policy(request: Request):
-    return templates.TemplateResponse(request=request, name="privacy.html")
+@app.post("/api/wipe-bulk")
+async def wipe_bulk_senders(payload: BulkWipeRequest, request: Request):
+    """Moves all historical messages from multiple selected senders to Trash."""
+    session = get_active_session(request)
+    service = build_gmail_service(session.creds_json)
 
+    unique_emails = list(dict.fromkeys(e.strip().lower() for e in payload.emails if e.strip()))
+    total_trashed = 0
 
-@app.get("/terms", response_class=HTMLResponse)
-async def terms_of_service(request: Request):
-    return templates.TemplateResponse(request=request, name="terms.html")
+    for clean_email in unique_emails:
+        ids = await asyncio.to_thread(fetch_all_sender_ids, service, clean_email)
+        if ids:
+            await asyncio.to_thread(trash_ids_sync, service, ids)
+            total_trashed += len(ids)
+        session.senders.pop(clean_email, None)
+
+    return {"trashed_count": total_trashed, "sender_count": len(unique_emails)}
 
 
 @app.get("/logout")

@@ -3,51 +3,145 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Email-Cleaner</title>
+  <title>Email-Cleaner — Reclaim Your Gmail Inbox</title>
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Cpath d='M7 11l9 6 9-6M7 11v10a2 2 0 002 2h14a2 2 0 002-2V11' stroke='white' stroke-width='2.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
+  />
   <!-- noinspection JSUnresolvedLibraryURL -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- noinspection JSUnresolvedLibraryURL -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen font-sans flex flex-col">
-  <div class="max-w-4xl w-full mx-auto px-4 py-10 flex-1">
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans flex flex-col selection:bg-indigo-500/30">
+  <div class="max-w-4xl w-full mx-auto px-4 py-8 flex-1">
     <!-- Header -->
-    <div class="flex items-center justify-between border-b border-slate-800 pb-6 mb-8">
-      <div>
-        <h1 class="text-2xl font-bold tracking-tight">Email-Cleaner</h1>
-        <p class="text-slate-400 text-sm mt-1">Inspect sample emails, unsubscribe, and wipe unwanted senders safely to Trash.</p>
-      </div>
+    <header class="flex items-center justify-between border-b border-slate-800/80 pb-5 mb-8">
+      <a href="/" class="flex items-center gap-3 group">
+        <div class="w-9 h-9 rounded-lg bg-indigo-600/20 border border-indigo-500/40 flex items-center justify-center text-indigo-400 group-hover:bg-indigo-600 group-hover:text-white transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l9 6 9-6M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <div>
+          <span class="text-lg font-bold tracking-tight text-white">Email-Cleaner</span>
+          <span class="hidden sm:inline-block ml-2 text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-900 text-slate-400 border border-slate-800">v2</span>
+        </div>
+      </a>
+
       {% if is_logged_in %}
-      <a href="/logout" class="px-4 py-2 text-sm bg-slate-800 hover:bg-slate-700 rounded-lg transition">Disconnect</a>
+      <a href="/logout" class="px-4 py-2 text-sm bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-lg transition">
+        Disconnect
+      </a>
+      {% else %}
+      <a href="/login" class="px-4 py-2 text-sm font-medium bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 rounded-lg transition">
+        Sign In
+      </a>
       {% endif %}
-    </div>
+    </header>
 
     {% if not is_logged_in %}
-    <!-- Login Screen -->
-    <div class="bg-slate-900 border border-slate-800 rounded-xl p-10 text-center max-w-lg mx-auto mt-16">
-      <h2 class="text-xl font-semibold mb-3">Connect your Gmail account</h2>
-      <p class="text-slate-400 text-sm mb-6">
-        Uses official Google OAuth 2.0. We never see your password, and deleted messages stay recoverable in Trash for 30 days.
-      </p>
-      <a href="/login" class="inline-block bg-indigo-600 hover:bg-indigo-500 text-white font-medium px-6 py-3 rounded-lg transition">
-        Sign in with Google
-      </a>
-      <p class="text-xs text-slate-500 mt-6">
-        By signing in, you agree to our
-        <a href="/terms" class="text-slate-400 hover:text-white underline">Terms of Service</a>
-        and
-        <a href="/privacy" class="text-slate-400 hover:text-white underline">Privacy Policy</a>.
-      </p>
-    </div>
+    <!-- Friendly, High-Trust Landing Experience -->
+    <main class="py-6 sm:py-10">
+      <!-- Hero Section -->
+      <div class="text-center max-w-2xl mx-auto mb-14">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/25 text-indigo-300 text-xs font-medium mb-6">
+          <span class="w-1.5 h-1.5 rounded-full bg-indigo-400"></span>
+          Official Google OAuth 2.0 &bull; Zero Database Storage
+        </div>
+
+        <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-white leading-tight mb-4">
+          See who is crowding your inbox—and clear years of noise in seconds.
+        </h1>
+
+        <p class="text-slate-400 text-base leading-relaxed mb-8">
+          Visualize your Gmail categories, spot high-volume newsletters, preview recent messages before acting, and bulk-move unwanted senders safely to Trash.
+        </p>
+
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+          <a
+            href="/login"
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-3 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-7 py-3.5 rounded-xl shadow-lg shadow-indigo-950/50 transition"
+          >
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81z" />
+            </svg>
+            Continue with Google
+          </a>
+        </div>
+
+        <p class="text-xs text-slate-500 mt-4">
+          We never see your password. By continuing, you agree to our
+          <a href="/terms" class="text-slate-400 hover:text-white underline">Terms</a>
+          and
+          <a href="/privacy" class="text-slate-400 hover:text-white underline">Privacy Policy</a>.
+        </p>
+      </div>
+
+      <!-- 3-Step How It Works Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-12">
+        <div class="bg-slate-900/70 border border-slate-800/90 rounded-xl p-6">
+          <div class="w-8 h-8 rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-indigo-400 font-bold text-sm flex items-center justify-center mb-4">
+            1
+          </div>
+          <h2 class="font-semibold text-slate-100 text-base mb-2">Instant Category Audit</h2>
+          <p class="text-sm text-slate-400 leading-relaxed">
+            View an interactive breakdown of Primary, Promotions, Updates, and Social tabs, then click any category to isolate its top senders.
+          </p>
+        </div>
+
+        <div class="bg-slate-900/70 border border-slate-800/90 rounded-xl p-6">
+          <div class="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 font-bold text-sm flex items-center justify-center mb-4">
+            2
+          </div>
+          <h2 class="font-semibold text-slate-100 text-base mb-2">Preview &amp; Unsubscribe</h2>
+          <p class="text-sm text-slate-400 leading-relaxed">
+            Inspect the latest subject and snippet from any sender before deciding, and jump straight to their one-click unsubscribe link.
+          </p>
+        </div>
+
+        <div class="bg-slate-900/70 border border-slate-800/90 rounded-xl p-6">
+          <div class="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-bold text-sm flex items-center justify-center mb-4">
+            3
+          </div>
+          <h2 class="font-semibold text-slate-100 text-base mb-2">Safe Bulk Cleanup</h2>
+          <p class="text-sm text-slate-400 leading-relaxed">
+            Select multiple noisy senders at once to move their entire email history to Trash—where Gmail keeps messages recoverable for 30 days.
+          </p>
+        </div>
+      </div>
+
+      <!-- Security & Ephemeral Session Banner -->
+      <div class="bg-slate-900/50 border border-slate-800 rounded-xl px-6 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-400">
+        <div class="flex items-center gap-3">
+          <svg class="w-5 h-5 text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+          </svg>
+          <span>
+            <strong class="text-slate-200">Ephemeral Memory Only:</strong> Your OAuth session and sender counts live strictly in server RAM and are wiped the moment you click Disconnect.
+          </span>
+        </div>
+        <span class="text-slate-500 shrink-0">No permanent deletions</span>
+      </div>
+    </main>
 
     {% else %}
     <!-- Inbox Category Breakdown Chart -->
     <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 mb-8">
-      <div class="flex items-center justify-between mb-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
         <div>
           <h2 class="font-semibold text-base">Entire Mailbox Breakdown</h2>
           <p id="totalMailboxText" class="text-xs text-slate-400">Calculating category distribution.</p>
         </div>
+        <button
+          type="button"
+          id="resetFilterBtn"
+          onclick="void filterByCategory('ALL')"
+          class="hidden text-xs bg-indigo-600/20 text-indigo-300 border border-indigo-500/40 hover:bg-indigo-600/30 px-3 py-1.5 rounded-lg transition"
+        >
+          Showing Filtered Category &times; Show All
+        </button>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
@@ -56,8 +150,8 @@
           <canvas id="categoryChart"></canvas>
         </div>
 
-        <!-- Percentage & Unread Stats List -->
-        <div id="categoryStats" class="space-y-2.5 text-sm">
+        <!-- Clickable Category Bars -->
+        <div id="categoryStats" class="space-y-2 text-sm">
           <div class="text-slate-500 text-xs">Loading category metrics.</div>
         </div>
       </div>
@@ -139,9 +233,37 @@
 
     <!-- Progressive Scan Status + Discovered Senders Table -->
     <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
-      <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
-        <h2 class="font-semibold text-base">Discovered Top Senders</h2>
-        <span id="scanStatus" class="text-xs text-indigo-400">Starting scan.</span>
+      <div class="px-6 py-4 border-b border-slate-800 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <h2 id="sendersHeading" class="font-semibold text-base">Discovered Top Senders</h2>
+            <button
+              type="button"
+              id="bulkWipeBtn"
+              onclick="void wipeBulkSelected()"
+              class="hidden text-xs bg-rose-600 hover:bg-rose-500 text-white font-medium px-3 py-1.5 rounded-md transition"
+            >
+              Trash Selected (0)
+            </button>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <span id="scanStatus" class="text-xs text-indigo-400">Starting scan.</span>
+            <button
+              type="button"
+              id="scanMoreBtn"
+              onclick="void scanDeeper()"
+              class="hidden text-xs bg-slate-800 hover:bg-indigo-600 text-slate-200 px-3 py-1.5 rounded-md border border-slate-700 transition"
+            >
+              Scan 1,200 Older
+            </button>
+          </div>
+        </div>
+
+        <!-- Visual Scan Progress Bar -->
+        <div class="w-full bg-slate-950 h-1.5 rounded-full overflow-hidden">
+          <div id="scanProgressBar" class="bg-indigo-500 h-full transition-all duration-500" style="width: 5%"></div>
+        </div>
       </div>
 
       <div class="divide-y divide-slate-800" id="senderList">
@@ -153,6 +275,8 @@
       /* global Chart */
       let selectedEmail = null;
       let categoryChartInstance = null;
+      let activeCategory = 'ALL';
+      const checkedEmails = new Set();
 
       function escapeHtml(str) {
         return String(str ?? '')
@@ -161,6 +285,69 @@
           .replace(/>/g, '&gt;')
           .replace(/"/g, '&quot;')
           .replace(/'/g, '&#39;');
+      }
+
+      function updateBulkButton() {
+        const btn = document.getElementById('bulkWipeBtn');
+        if (checkedEmails.size > 0) {
+          btn.textContent = `Trash Selected (${checkedEmails.size})`;
+          btn.classList.remove('hidden');
+        } else {
+          btn.classList.add('hidden');
+        }
+      }
+
+      function toggleSenderCheckbox(email, isChecked) {
+        if (isChecked) {
+          checkedEmails.add(email);
+        } else {
+          checkedEmails.delete(email);
+        }
+        updateBulkButton();
+      }
+
+      async function filterByCategory(categoryId, labelName = '') {
+        activeCategory = categoryId;
+        checkedEmails.clear();
+        updateBulkButton();
+
+        const resetBtn = document.getElementById('resetFilterBtn');
+        const heading = document.getElementById('sendersHeading');
+        if (categoryId === 'ALL') {
+          resetBtn.classList.add('hidden');
+          heading.textContent = 'Discovered Top Senders';
+        } else {
+          resetBtn.textContent = `Filter: ${labelName || categoryId} \u00d7 Show All`;
+          resetBtn.classList.remove('hidden');
+          heading.textContent = `Top Senders in ${labelName || categoryId}`;
+        }
+
+        document.getElementById('senderList').innerHTML =
+          '<div class="p-6 text-sm text-slate-500">Switching category scan.</div>';
+
+        await fetch('/api/scan-control', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ category: categoryId, append: false })
+        });
+        await pollStatus();
+      }
+
+      async function scanDeeper() {
+        const btn = document.getElementById('scanMoreBtn');
+        btn.disabled = true;
+        btn.textContent = 'Queuing.';
+        try {
+          await fetch('/api/scan-control', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ category: activeCategory, append: true })
+          });
+          await pollStatus();
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Scan 1,200 Older';
+        }
       }
 
       async function loadInboxBreakdown() {
@@ -175,7 +362,7 @@
           const data = await res.json();
 
           document.getElementById('totalMailboxText').textContent =
-            `${data.grand_total.toLocaleString()} total categorized emails in your account`;
+            `${data.grand_total.toLocaleString()} total categorized emails (click any category to filter)`;
 
           const colors = {
             Primary: '#6366f1',
@@ -187,7 +374,13 @@
 
           const statsEl = document.getElementById('categoryStats');
           statsEl.innerHTML = data.categories.map(c => `
-            <div class="bg-slate-950 border border-slate-800/80 rounded-lg px-3.5 py-2.5">
+            <button
+              type="button"
+              data-cat-id="${escapeHtml(c.id)}"
+              data-cat-label="${escapeHtml(c.label)}"
+              onclick="void filterByCategory(this.dataset.catId, this.dataset.catLabel)"
+              class="w-full text-left bg-slate-950 hover:bg-slate-800/80 border border-slate-800/80 rounded-lg px-3.5 py-2 transition"
+            >
               <div class="flex items-center justify-between mb-1">
                 <div class="flex items-center gap-2">
                   <span class="w-2.5 h-2.5 rounded-full" style="background-color: ${colors[c.label] || '#94a3b8'}"></span>
@@ -201,7 +394,7 @@
               <div class="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
                 <div class="h-full rounded-full" style="width: ${c.percentage}%; background-color: ${colors[c.label] || '#94a3b8'}"></div>
               </div>
-            </div>
+            </button>
           `).join('');
 
           const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('categoryChart'));
@@ -223,11 +416,20 @@
               responsive: true,
               maintainAspectRatio: false,
               cutout: '68%',
+              onClick: (_evt, elements) => {
+                if (elements.length > 0) {
+                  const idx = elements[0].index;
+                  const picked = data.categories[idx];
+                  if (picked) {
+                    void filterByCategory(picked.id, picked.label);
+                  }
+                }
+              },
               plugins: {
                 legend: { display: false },
                 tooltip: {
                   callbacks: {
-                    label: (item) => ` ${Number(item.parsed).toLocaleString()} emails`
+                    label: (item) => ` ${Number(item.parsed).toLocaleString()} emails (click to filter)`
                   }
                 }
               }
@@ -250,15 +452,38 @@
           const data = await res.json();
 
           document.getElementById('scanStatus').textContent = data.status_text;
-          const listEl = document.getElementById('senderList');
 
+          const progressEl = document.getElementById('scanProgressBar');
+          const pct = data.target_count > 0
+            ? Math.min(100, Math.round((data.scanned_count / data.target_count) * 100))
+            : 5;
+          progressEl.style.width = `${pct}%`;
+
+          const scanMoreBtn = document.getElementById('scanMoreBtn');
+          if (!data.is_scanning && data.has_more) {
+            scanMoreBtn.classList.remove('hidden');
+          } else {
+            scanMoreBtn.classList.add('hidden');
+          }
+
+          const listEl = document.getElementById('senderList');
           if (data.senders.length === 0) return;
 
           listEl.innerHTML = data.senders.map(s => `
             <div class="px-6 py-3.5 flex items-center justify-between hover:bg-slate-800/50 transition">
-              <div class="min-w-0 pr-4">
-                <div class="text-sm font-medium text-slate-200 truncate">${escapeHtml(s.email)}</div>
-                <div class="text-xs text-slate-500 truncate">${s.name !== s.email ? escapeHtml(s.name) : ''}</div>
+              <div class="flex items-center gap-3 min-w-0 pr-4">
+                <input
+                  type="checkbox"
+                  aria-label="Select ${escapeHtml(s.email)}"
+                  data-email="${escapeHtml(s.email)}"
+                  ${checkedEmails.has(s.email) ? 'checked' : ''}
+                  onchange="toggleSenderCheckbox(this.dataset.email, this.checked)"
+                  class="rounded border-slate-700 bg-slate-950 text-indigo-600 focus:ring-indigo-500"
+                />
+                <div class="min-w-0">
+                  <div class="text-sm font-medium text-slate-200 truncate">${escapeHtml(s.email)}</div>
+                  <div class="text-xs text-slate-500 truncate">${s.name !== s.email ? escapeHtml(s.name) : ''}</div>
+                </div>
               </div>
               <div class="flex items-center gap-3 shrink-0">
                 ${s.unsubscribe_url ? '<span class="text-[11px] px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20">Newsletter</span>' : ''}
@@ -391,6 +616,8 @@
           /** @type {any} */
           const data = await res.json();
 
+          checkedEmails.delete(data.email);
+          updateBulkButton();
           alert(`Moved ${data.trashed_count} emails from ${data.email} to Trash.`);
           closePreview();
           await pollStatus();
@@ -398,6 +625,37 @@
         } finally {
           btn.textContent = 'Move All to Trash';
           btn.disabled = false;
+        }
+      }
+
+      async function wipeBulkSelected() {
+        if (checkedEmails.size === 0) return;
+        const emails = Array.from(checkedEmails);
+        if (!confirm(`Move ALL historical emails from these ${emails.length} selected senders to Trash?`)) {
+          return;
+        }
+
+        const btn = document.getElementById('bulkWipeBtn');
+        btn.disabled = true;
+        btn.textContent = 'Trashing Selected.';
+
+        try {
+          const res = await fetch('/api/wipe-bulk', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ emails })
+          });
+          /** @type {any} */
+          const data = await res.json();
+
+          checkedEmails.clear();
+          updateBulkButton();
+          alert(`Moved ${data.trashed_count} emails across ${data.sender_count} senders to Trash.`);
+          await pollStatus();
+          await loadInboxBreakdown();
+        } finally {
+          btn.disabled = false;
+          updateBulkButton();
         }
       }
 
